@@ -1,11 +1,25 @@
 import os
 
 
-with open(os.environ['POSTGRES_USER_FILE']) as f:
-    _db_user = f.read()
+def _read_secret(path: str) -> str:
+    """Return the contents of a secret file or the first file in a secret directory.
 
-with open(os.environ['POSTGRES_PASSWORD_FILE']) as f:
-    _db_pass = f.read()
+    Docker Compose can mount secrets as a single file or as a directory
+    containing the file, depending on the platform/engine.  Handle both
+    gracefully by reading the file directly or descending into the
+    directory and returning the contents of the first entry.
+    """
+    if os.path.isdir(path):
+        entries = os.listdir(path)
+        if not entries:
+            return ""
+        path = os.path.join(path, entries[0])
+    with open(path) as f:
+        return f.read().strip()
+
+
+_db_user = _read_secret(os.environ['POSTGRES_USER_FILE'])
+_db_pass = _read_secret(os.environ['POSTGRES_PASSWORD_FILE'])
 
 
 class BaseConfig(object):

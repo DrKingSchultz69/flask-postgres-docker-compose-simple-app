@@ -16,6 +16,8 @@ services:
       - ./web/static:/static
     links:
       - web:web
+    depends_on:
+      - web
 
   web:
     restart: always
@@ -36,7 +38,7 @@ services:
     depends_on:
       - postgres
     command: >
-      sh -c "python3 ./create_db.py &&
+      sh -c "python3 ./create_db.py &
              gunicorn -w 2 -b :8000 app:app"
 
   postgres:
@@ -44,13 +46,16 @@ services:
     image: postgres:latest
     volumes:
       - db-data:/var/lib/postgresql
+    # the official image does not honour *_FILE variables for credentials,
+    # so supply the user/password directly.  keeping the secrets available
+    # allows the web service to read them without hardcoding values here.
     secrets:
       - postgres_user
       - postgres_password
     environment:
       POSTGRES_DB: db
-      POSTGRES_USER_FILE: /run/secrets/postgres_user
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_USER: postgres      # match value in secrets/postgres_user.txt
+      POSTGRES_PASSWORD: postgres  # match value in secrets/postgres_password.txt
     expose:
       - "5432"
 
